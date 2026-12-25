@@ -1,0 +1,4 @@
+[package]
+name = "n42-core"
+version.workspace = true
+edition.workspace = true

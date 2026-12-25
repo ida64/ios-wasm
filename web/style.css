@@ -1,0 +1,134 @@
+:root {
+  color-scheme: dark;
+  --back: #1c1c1c;
+  --sunken: #141414;
+  --control: #333;
+  --line: #3a3a3a;
+  --text: #e4e4e4;
+  --dim: #a6a6a6;
+  --accent: #2f6b5b;
+  --bad: #f0a29a;
+  --gap: 16px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--back); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+
+main {
+  display: grid; grid-template: "phone serial" auto "controls controls" auto / auto minmax(0, 1fr);
+  align-content: center; gap: var(--gap); min-height: 100vh; padding: var(--gap);
+}
+
+/* ---- Phone ----
+   Drawn to scale: --mm is one millimetre of the device. main.js sets it so that the display covers whole
+   device pixels; the value here only holds until then. Nothing may cover the canvas, and neither it nor
+   its parents may have a filter, opacity, transform or rounded clipping: each costs frames. */
+#phone {
+  --mm: calc((100vh - 100px) / 123.8);
+  grid-area: phone; position: relative; width: calc(58.6 * var(--mm)); height: calc(123.8 * var(--mm));
+  margin-left: max(0px, 1.6 * var(--mm) - var(--gap)); border-radius: calc(8.8 * var(--mm)); background: #0a0a0b;
+  box-shadow: inset 0 0 0 calc(0.6 * var(--mm)) #56565a, inset 0 0 0 calc(0.85 * var(--mm)) #232325;
+}
+#screen {
+  position: absolute; left: calc(4.37 * var(--mm)); top: calc(17.645 * var(--mm));
+  width: calc(49.86 * var(--mm)); height: calc(88.51 * var(--mm));
+  background: #000; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#screen canvas { display: block; width: 100%; height: 100%; }
+#screen.exact canvas { image-rendering: pixelated; }
+.camera, .earpiece { position: absolute; left: 50%; translate: -50%; background: #1b1b1d; }
+.camera { top: calc(4.2 * var(--mm)); width: calc(1.9 * var(--mm)); height: calc(1.9 * var(--mm)); border: calc(0.45 * var(--mm)) solid #1b1b1d; border-radius: 50%; background: #34343c; }
+.earpiece { top: calc(8.6 * var(--mm)); width: calc(11 * var(--mm)); height: calc(1.8 * var(--mm)); border: calc(0.25 * var(--mm)) solid #39393c; border-radius: calc(0.9 * var(--mm)); }
+
+/* The button is the area to press; ::before is what is drawn. */
+.key {
+  position: absolute; padding: 0; border: 0; background: none; cursor: pointer;
+  touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+}
+.key::before, .ringer::after { content: ""; position: absolute; background: #6d6d72; }
+.key:hover::before { background: #8d8d92; }
+.key.held::before { background: #e4e4e4; }
+.key:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 4px; }
+
+.home { left: calc(22.3 * var(--mm)); top: calc(108 * var(--mm)); width: calc(14 * var(--mm)); height: calc(14 * var(--mm)); }
+.home::before { inset: calc(1.5 * var(--mm)); border: calc(0.35 * var(--mm)) solid #3e3e42; border-radius: 50%; background: #131314; }
+.home:hover::before { border-color: #6d6d72; background: #1b1b1d; }
+.home.held::before { border-color: #e4e4e4; background: #3a3a3d; }
+.home:focus-visible { border-radius: 50%; }
+
+.sleep { right: calc(6 * var(--mm)); top: calc(0px - var(--gap)); width: calc(14 * var(--mm)); height: calc(var(--gap) + 4 * var(--mm)); }
+.sleep::before {
+  left: calc(2 * var(--mm)); bottom: calc(4 * var(--mm)); width: calc(10 * var(--mm)); height: calc(0.7 * var(--mm));
+  border-radius: calc(0.35 * var(--mm)) calc(0.35 * var(--mm)) 0 0;
+}
+.sleep.held::before { bottom: calc(3.5 * var(--mm)); }
+
+.side { left: calc(0px - var(--gap)); width: calc(var(--gap) + 4 * var(--mm)); height: calc(10 * var(--mm)); }
+.side::before {
+  right: calc(4 * var(--mm)); top: calc(2.4 * var(--mm)); width: calc(0.7 * var(--mm)); height: calc(5.2 * var(--mm));
+  border-radius: calc(0.35 * var(--mm)) 0 0 calc(0.35 * var(--mm));
+}
+.side.held::before { right: calc(3.5 * var(--mm)); }
+.louder { top: calc(24.6 * var(--mm)); }
+.quieter { top: calc(35.2 * var(--mm)); }
+.ringer { top: calc(12.8 * var(--mm)); }
+/* Silent: the lever is away from the display and the orange mark shows. */
+.ringer[aria-pressed="true"]::before { right: calc(4.7 * var(--mm)); }
+.ringer[aria-pressed="true"]::after { right: calc(4 * var(--mm)); top: calc(2.4 * var(--mm)); width: calc(0.7 * var(--mm)); height: calc(5.2 * var(--mm)); background: #f27a1a; }
+
+/* ---- Controls and log ---- */
+#controls { grid-area: controls; display: flex; gap: 8px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.run { flex: 1; min-width: 0; }
+:where(#controls, .log-head, #error) button, .file span {
+  padding: 6px 12px; border: 0; border-radius: 4px; background: var(--control); color: inherit;
+  font: inherit; line-height: 20px; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
+main button:not(.key):hover:enabled, .file:hover input:enabled + span { background: #3e3e3e; }
+main button:not(.key):active:enabled { background: #4c4c4c; }
+main button:not(.key):disabled { background: #262626; color: #8c8c8c; cursor: default; }
+main button.primary:enabled { background: var(--accent); color: #fff; }
+main button.primary:hover:enabled { background: #387a68; }
+main button.primary:active:enabled { background: #285c4e; }
+button:not(.key):focus-visible, pre:focus-visible, .switch input:focus-visible, .file input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+.file { position: relative; flex: 0 1 auto; min-width: 120px; max-width: 320px; }
+.file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.file input:disabled + span { background: #262626; cursor: default; }
+.state { flex: 1 0 auto; padding: 0 4px; white-space: nowrap; }
+#stats, #progress, #log { font-family: ui-monospace, monospace; font-size: 12px; }
+/* Each number keeps its place while its digits change. */
+#stats { display: flex; gap: 0 12px; white-space: nowrap; }
+#stats span { min-width: 9ch; text-align: right; }
+#stats span:nth-child(n + 2) { min-width: 15ch; }
+.switch { display: flex; align-items: center; gap: 6px; padding: 0 4px; cursor: pointer; }
+.switch input { margin: 0; accent-color: #b5b5b5; }
+
+/* The phone alone decides how high the first row is. */
+#serial { grid-area: serial; contain: size layout; display: flex; flex-direction: column; gap: 8px; }
+h2 { flex: 1; margin: 0; font: inherit; color: var(--dim); }
+#log {
+  flex: 1; min-height: 0; margin: 0; padding: 8px 10px; overflow: auto; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--sunken); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+/* Lines from the emulator, apart from the guest's own output. */
+#log .host { display: block; margin: 2px 0; padding-left: 6px; border-left: 2px solid #6a6a6a; color: var(--dim); }
+#error { flex: 0 1 auto; max-height: 50%; overflow: auto; padding-left: 10px; border-left: 2px solid var(--bad); white-space: pre-line; overflow-wrap: anywhere; }
+#error strong { color: var(--bad); font-weight: 600; }
+#error button { margin-top: 6px; }
+
+@media (max-width: 1240px) {
+  #controls { flex-direction: column; }
+  .switch { margin-left: auto; }
+}
+/* main.js uses the same width. */
+@media (max-width: 800px) {
+  main { grid-template: "phone" auto "controls" auto "serial" auto / minmax(0, 1fr); align-content: start; }
+  #phone { justify-self: center; margin-left: 0; }
+  .row { flex-wrap: wrap; }
+  .switch { margin-left: 0; }
+  .file { flex-basis: 100%; max-width: none; }
+  #stats { order: 1; flex: 1 0 100%; flex-wrap: wrap; }
+  #stats span:nth-child(n) { min-width: 0; }
+  #serial { height: 60vh; }
+}

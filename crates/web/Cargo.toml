@@ -1,0 +1,15 @@
+[package]
+name = "n42-web"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Entry points for web/gpu/test, which runs small guest programs without a restore image.
+gl-test = []
+
+[dependencies]
+n42-core = { path = "../core" }
+n42-net = { path = "../net" }

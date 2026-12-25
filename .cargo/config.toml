@@ -1,0 +1,17 @@
+# Flags for the browser build. A shared memory needs a standard library compiled with atomics,
+# so the final link only works through scripts/build-web.sh (-Zbuild-std).
+[target.wasm32-unknown-unknown]
+rustflags = [
+    "-Ctarget-feature=+atomics,+bulk-memory,+mutable-globals,+simd128",
+    "-Clink-arg=--import-memory",
+    "-Clink-arg=--shared-memory",
+    # Keep in step with MEMORY_PAGES in web/runtime.js.
+    "-Clink-arg=--initial-memory=33554432",
+    "-Clink-arg=--max-memory=2147483648",
+    "-Clink-arg=--export-table",
+    "-Clink-arg=--growable-table",
+    "-Clink-arg=--export=__stack_pointer",
+    "-Clink-arg=--export=__wasm_init_tls",
+    "-Clink-arg=--export=__tls_size",
+    "-Clink-arg=--export=__tls_align",
+]

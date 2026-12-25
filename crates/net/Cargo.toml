@@ -1,0 +1,9 @@
+[package]
+name = "n42-net"
+version.workspace = true
+edition.workspace = true
+
+[dependencies.smoltcp]
+version = "0.14"
+default-features = false
+features = ["std", "medium-ethernet", "proto-ipv4", "proto-dhcpv4", "socket-tcp"]

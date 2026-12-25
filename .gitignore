@@ -1,0 +1,11 @@
+target/
+web/pkg/
+/firmware/
+*.ipsw
+*.dmg
+*.img3
+/test-runs/
+/preview/
+/preview.new/
+web/state/
+/cydia-packages/

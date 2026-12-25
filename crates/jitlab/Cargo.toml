@@ -1,0 +1,10 @@
+[package]
+name = "n42-jitlab"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+n42-core = { path = "../core" }

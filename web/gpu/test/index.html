@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>GPU worker tests</title>
+<canvas id="c" width="640" height="1136" style="float:right;height:90vh"></canvas>
+<pre id="out">running</pre>
+<script type="module">
+  import { RUN, STATE } from '../../runtime.js';
+  import { endToEnd } from './endtoend.js';
+  import { Session, pause } from './session.js';
+  const only = new URLSearchParams(location.search).get('only');
+  const ops = await (await fetch('/ops.txt')).text(), out = document.getElementById('out');
+  const module = await WebAssembly.compileStreaming(fetch('/pkg/n42.wasm')).catch(() => null);
+  const usable = module && WebAssembly.Module.exports(module).some((e) => e.name === 'gpu_translate_shader') ? module : null;
+  const hasTestMachine = usable && WebAssembly.Module.exports(usable).some((e) => e.name === 'test_machine');
+  const canvas = document.getElementById('c').transferControlToOffscreen(), worker = new Worker('worker.js', { type: 'module' });
+  const finish = async (report) => { out.textContent = JSON.stringify(report, null, 2); await fetch('/result', { method: 'POST', body: JSON.stringify(report) }).catch(() => {}); };
+  worker.onmessage = async ({ data }) => { if (data.results) { if (usable) data.results.push(...await real('worker starts, idles and stops', lifecycle));
+    if (hasTestMachine) data.results.push(...await real('end to end through guest RAM and HVC', () => endToEnd(usable, ops))); else data.results.push({ name: 'end to end', ok: false, error: 'n42.wasm has no test_machine export' });
+    await finish(data); } };
+  /** The real GPU worker without a guest: it must start, show an empty display, count no frame, and stop on request. */
+  async function lifecycle() {
+    const s = new Session(usable);
+    try {
+      await s.startDevice('../../device-worker.js'); await s.startGpu(); await pause(1500);
+      const running = s.state('gpu'), frames = s.frames, vsyncs = s.stats[0]?.vsyncs;
+      s.signal(RUN.STOP);
+      if (!await s.stopped('gpu', STATE.STOPPED) || s.error || running !== STATE.READY || frames || !vsyncs) throw new Error(`error ${s.error}, state ${running}, frames ${frames}, vsyncs ${vsyncs}`);
+      return { vsyncs };
+    } finally { s.end(); }
+  }
+  async function real(name, f) {
+    if (only && !name.includes(only)) return [];
+    try { return [{ name, ok: true, extra: await f() }]; } catch (e) { return [{ name, ok: false, error: `${e.message}\n${e.stack?.split('\n').slice(1, 4).join('\n')}` }]; }
+  }
+  worker.onerror = (e) => finish({ about: {}, results: [{ name: 'worker', ok: false, error: `${e.message} ${e.filename}:${e.lineno}` }] });
+  worker.postMessage({ type: 'test', canvas, ops, module: usable, only }, [canvas]);
+</script>

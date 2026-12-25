@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>n42</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="main">
+    <section id="phone" aria-label="iPhone 5">
+      <button class="key sleep" data-button="1" aria-label="Sleep/wake"></button>
+      <button class="key side ringer" data-button="4" aria-label="Silent mode" aria-pressed="false"></button>
+      <button class="key side louder" data-button="2" aria-label="Volume up"></button>
+      <button class="key side quieter" data-button="3" aria-label="Volume down"></button>
+      <span class="camera"></span>
+      <span class="earpiece"></span>
+      <div id="screen" title="Alt-drag: two-finger pinch"><canvas width="640" height="1136"></canvas></div>
+      <button class="key home" data-button="0" aria-label="Home"></button>
+    </section>
+
+    <section id="controls" aria-label="Controls">
+      <div class="row run">
+        <label class="file">
+          <input type="file" id="image" accept=".ipsw">
+          <span id="image-name">Choose IPSW…</span>
+        </label>
+        <button id="start" class="primary" disabled>Start</button>
+        <button id="stop" disabled>Stop</button>
+        <div class="state"><span id="stage" role="status">No image</span> <span id="progress"></span></div>
+      </div>
+      <div class="row info">
+        <output id="stats" aria-live="off" hidden></output>
+        <label class="switch"><input type="checkbox" id="show-stats" checked> Speed</label>
+        <button id="erase">Erase saved data</button>
+      </div>
+    </section>
+
+    <section id="serial" aria-labelledby="log-title">
+      <div id="error" role="alert" hidden></div>
+      <div class="row log-head">
+        <h2 id="log-title">Serial</h2>
+        <button id="save-log">Save</button>
+        <button id="clear-log">Clear</button>
+      </div>
+      <pre id="log" tabindex="0" aria-labelledby="log-title"></pre>
+    </section>
+  </main>
+</body>
+</html>

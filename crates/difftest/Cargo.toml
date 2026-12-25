@@ -1,0 +1,12 @@
+[package]
+name = "n42-difftest"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "n42_difftest"
+# cdylib: jit.mjs loads the wasm32 build in node.
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+n42-core = { path = "../core" }

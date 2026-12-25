@@ -1,0 +1,8 @@
+[package]
+name = "n42-cli"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+n42-core = { path = "../core" }
+n42-net = { path = "../net" }

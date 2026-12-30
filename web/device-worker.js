@@ -12,10 +12,12 @@ function keep({ exports, memory }, data) {
   return at;
 }
 
+/** `cydia`: the archive as a Blob, true for the one on the server, or false. */
 async function loadGuestFiles(thread, cydia) {
   for (const [which, name] of GUEST_FILES.entries()) {
-    if (name === "Cydia.tar" && !cydia) continue;
-    const response = await fetch(new URL(`pkg/guest/${name}`, import.meta.url));
+    const optional = name === "Cydia.tar";
+    if (optional && !cydia) continue;
+    const response = optional && cydia instanceof Blob ? new Response(cydia) : await fetch(new URL(`pkg/guest/${name}`, import.meta.url));
     if (response.status === 404) continue;
     if (!response.ok) throw new Error(`${name} could not be loaded (status ${response.status}).`);
     const data = new Uint8Array(await response.arrayBuffer());

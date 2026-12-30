@@ -1,9 +1,17 @@
 // Makes network connections for the emulated phone, because a web page cannot open its own.
 // The page talks to it over a WebSocket at /net; crates/net/src/lib.rs describes the messages.
+// scripts/serve.mjs includes it. For a page from another server, run it by itself on the computer with the browser.
+// Usage: node proxy.mjs <origin of the page, such as https://example.com>
 import { createHash } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { getServers } from "node:dns";
+import { realpathSync } from "node:fs";
+import { createServer } from "node:http";
 import { BlockList, connect, isIPv4 } from "node:net";
+import { fileURLToPath } from "node:url";
+
+/** Keep in step with web/runtime.js. */
+const PORT = 8042;
 
 const OPEN = 1;
 const DATA = 2;
@@ -34,10 +42,10 @@ export function destination(host, port, nameServers = getServers()) {
   return port === 0 || blocked.check(host) ? null : { host, port };
 }
 
-/** Only pages from this server may use the proxy, and only under a local name (DNS rebinding). */
-export function allowed({ headers }) {
+/** Only pages from this server or `origin` may use the proxy, and only under a local name (DNS rebinding). */
+export function allowed({ headers }, origin) {
   const host = headers.host ?? "";
-  return /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) && headers.origin === `http://${host}`;
+  return /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) && (headers.origin === `http://${host}` || (origin !== undefined && headers.origin === origin));
 }
 
 /** Splits a stream into WebSocket messages. Calls `onMessage`, `onPing` and `onClose`. */
@@ -201,12 +209,12 @@ class Connections {
   }
 }
 
-/** Handles WebSocket requests for /net on an HTTP server. */
-export function attachProxy(server) {
+/** Handles WebSocket requests for /net on an HTTP server, from its own pages and those of `origin`. */
+export function attachProxy(server, origin) {
   server.on("upgrade", (request, socket, head) => {
     socket.on("error", () => {});
     const key = request.headers["sec-websocket-key"];
-    if (request.url !== "/net" || !key || !allowed(request)) {
+    if (request.url !== "/net" || !key || !allowed(request, origin)) {
       socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       return;
     }
@@ -226,3 +234,20 @@ export function attachProxy(server) {
     if (head.length) read(head);
   });
 }
+
+function main([page]) {
+  const url = URL.canParse(page) ? new URL(page) : null;
+  if (!/^https?:$/.test(url?.protocol)) {
+    console.error("usage: node proxy.mjs <origin of the page, such as https://example.com>");
+    process.exit(2);
+  }
+  const server = createServer((_, response) => response.writeHead(404).end());
+  attachProxy(server, url.origin);
+  server.on("error", (error) => {
+    console.error(`error: ${error.message}`);
+    process.exit(1);
+  });
+  server.listen(PORT, "127.0.0.1", () => console.log(`Connecting phones on ${url.origin} to the internet. Press Ctrl+C to stop.`));
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

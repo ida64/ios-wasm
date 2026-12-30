@@ -28,6 +28,10 @@
           <input type="file" id="image" accept=".ipsw">
           <span id="image-name">Choose IPSW…</span>
         </label>
+        <label class="file" title="Optional: the archive that scripts/cydia-bundle.mjs makes. Choose it for every visit.">
+          <input type="file" id="cydia" accept=".tar">
+          <span id="cydia-name">Choose Cydia.tar…</span>
+        </label>
         <button id="start" class="primary" disabled>Start</button>
         <button id="stop" disabled>Stop</button>
         <div class="state"><span id="stage" role="status">No image</span> <span id="progress"></span></div>
@@ -41,6 +45,11 @@
 
     <section id="serial" aria-labelledby="log-title">
       <div id="error" role="alert" hidden></div>
+      <div id="proxy" class="row" hidden>
+        <span>Internet for the phone: run this with Node.js on this computer, and allow the connection if the browser asks</span>
+        <code id="proxy-command"></code>
+        <button id="copy-proxy">Copy</button>
+      </div>
       <div class="row log-head">
         <h2 id="log-title">Serial</h2>
         <button id="save-log">Save</button>

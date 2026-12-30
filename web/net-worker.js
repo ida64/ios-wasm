@@ -1,6 +1,6 @@
-// Connects the emulated network cable to the server's proxy (scripts/proxy.mjs). The router in between
-// is crates/net, which runs here.
-import { CONTROL, RUN, STATE, reportError, setState, startThread } from "./runtime.js";
+// Connects the emulated network cable to the proxy (scripts/proxy.mjs). The router in between is
+// crates/net, which runs here.
+import { CONTROL, PROXY_URL, RUN, STATE, reportError, setState, startThread } from "./runtime.js";
 
 /** Longest sleep, which bounds the time to notice a stop. */
 const IDLE_MS = 50;
@@ -14,11 +14,18 @@ function connectProxy(thread) {
   const { exports, memory } = thread;
   let known = null;
   const report = (online) => {
-    if (online !== known) log(online ? "the phone is connected to the internet through this page's server" : "no network: this page's server has no proxy, or it stopped");
+    if (online !== known) log(online ? "the phone is connected to the internet" : `no network: there is no proxy at ${PROXY_URL}, or the browser blocks it`);
     known = online;
   };
   const connect = () => {
-    const socket = new WebSocket(`${self.location.protocol === "https:" ? "wss" : "ws"}://${self.location.host}/net`);
+    let socket;
+    try {
+      socket = new WebSocket(PROXY_URL);
+    } catch (error) {
+      // Some browsers let no secure page connect to this computer.
+      log(`no network: ${error.message}`);
+      return;
+    }
     socket.binaryType = "arraybuffer";
     socket.onopen = () => {
       thread.send = (message) => socket.send(message);

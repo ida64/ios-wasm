@@ -1,5 +1,5 @@
 // The page: checks the browser, starts and stops the workers, and connects the controls.
-import { CONTROL, INPUT_SLOTS, MEMORY_PAGES, OPTION, ROLES, RUN, SERIAL_BYTES, STAGE, STATE } from "./runtime.js";
+import { CONTROL, INPUT_SLOTS, MEMORY_PAGES, OPTION, OWN_PROXY, ROLES, RUN, SERIAL_BYTES, STAGE, STATE } from "./runtime.js";
 import { startStorage } from "./storage.js";
 import { GuestAudio } from "./audio.js";
 
@@ -35,6 +35,21 @@ function chosenOptions() {
   if (hasTailCalls()) return OPTION.JIT | (query.get("stats") === "1" ? OPTION.JIT_STATS : 0);
   log("page", "this browser has no WebAssembly tail calls, so the JIT stays off");
   return 0;
+}
+
+/** Reloads the page through isolation-worker.js if the host did not send the COOP and COEP headers. */
+async function ensureIsolation() {
+  // A page that the worker already controls would only reload forever.
+  if (window.crossOriginIsolated || !navigator.serviceWorker || navigator.serviceWorker.controller) return;
+  try {
+    await navigator.serviceWorker.register("isolation-worker.js");
+    await navigator.serviceWorker.ready;
+  } catch (error) {
+    log("page", `the isolation worker did not start: ${error.message}`);
+    return;
+  }
+  location.reload();
+  await new Promise(() => {});
 }
 
 /** Returns a sentence for every required feature this browser lacks. */
@@ -174,7 +189,8 @@ class Session {
     this.#signal(RUN.SHUT_DOWN);
   }
 
-  async start(file, directory, canvas) {
+  /** `cydia`: the archive to install, true for the one on the server, or false. */
+  async start(file, directory, cydia, canvas) {
     const module = await compileEmulator();
     this.#check();
     let memory;
@@ -185,7 +201,6 @@ class Session {
     }
     this.memory = memory;
     // The device worker initialises memory and creates the stacks of the others.
-    const cydia = new URLSearchParams(location.search).get("cydia") === "1";
     const { control, mailbox, threads } = await this.#spawn("device", { module, memory, cydia });
     this.words = new Int32Array(memory.buffer, control, CONTROL.SERIAL + SERIAL_BYTES / 4);
     const onError = (error) => this.#stopped || this.onError(error instanceof Error ? error : new Error(String(error)));
@@ -620,7 +635,7 @@ function showError(title, details, erase = false) {
 let usable = false;
 let stopping = false;
 function updateControls() {
-  $("image").disabled = !usable || Boolean(session);
+  $("image").disabled = $("cydia").disabled = !usable || Boolean(session);
   $("start").disabled = !usable || !image || Boolean(session);
   $("stop").disabled = !session || stopping;
   $("erase").disabled = !usable || Boolean(session);
@@ -639,6 +654,16 @@ async function chooseImage(file) {
     showError("Wrong file", `${error.message}\nChoose the iOS 10.3.4 IPSW for iPhone5,2.`);
   }
   updateControls();
+}
+
+/** The user's Cydia archive. The kernel is only patched for Cydia at starts that have it, so it stays chosen. */
+let cydia = null;
+async function chooseCydia(file) {
+  $("error").hidden = true;
+  const magic = new TextDecoder("latin1").decode(await file.slice(257, 262).arrayBuffer());
+  cydia = magic === "ustar" ? file : null;
+  $("cydia-name").textContent = $("cydia-name").title = cydia ? file.name : "Choose Cydia.tar…";
+  if (!cydia) showError("Wrong file", `${file.name} is not an uncompressed tar archive.\nChoose the Cydia.tar that scripts/cydia-bundle.mjs makes.`);
 }
 
 async function startSession() {
@@ -672,7 +697,8 @@ async function startSession() {
     if (current !== session || stopping) return;
     setStatus(STAGE_TEXT[STAGE.NONE]);
     showProgress(0);
-    await current.start(image.file, image.directory, newCanvas().transferControlToOffscreen());
+    const archive = cydia ?? new URLSearchParams(location.search).get("cydia") === "1";
+    await current.start(image.file, image.directory, archive, newCanvas().transferControlToOffscreen());
     if ($("phone").querySelector("[aria-pressed=true]")) sendButton(4, true);
   } catch (error) {
     await endSession(current, error);
@@ -722,7 +748,15 @@ function saveLog() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Shows how to run the proxy that this page's server does not have. */
+function showProxyCommand() {
+  $("proxy-command").textContent = `curl -fsSO ${new URL("proxy.mjs", location.href)} && node proxy.mjs ${location.origin}`;
+  $("copy-proxy").addEventListener("click", () => navigator.clipboard.writeText($("proxy-command").textContent));
+  $("proxy").hidden = false;
+}
+
 $("image").addEventListener("change", ({ target }) => target.files[0] && chooseImage(target.files[0]));
+$("cydia").addEventListener("change", ({ target }) => target.files[0] && chooseCydia(target.files[0]));
 $("start").addEventListener("click", startSession);
 $("stop").addEventListener("click", pressStop);
 $("erase").addEventListener("click", eraseSavedData);
@@ -742,6 +776,8 @@ new ResizeObserver(layoutPhone).observe($("controls"));
 window.addEventListener("resize", layoutPhone);
 window.addEventListener("pagehide", () => session?.stop());
 
+if (!OWN_PROXY) showProxyCommand();
+await ensureIsolation();
 const missing = missingFeatures();
 usable = missing.length === 0;
 if (!usable) {

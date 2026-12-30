@@ -1,0 +1,43 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # The guest programs need Apple's clang and ld.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      N42_TOOLCHAIN: nightly-2026-12-20
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install "$N42_TOOLCHAIN" --profile minimal --component rust-src
+      - run: scripts/build-web.sh --locked
+      - run: rsync -a --exclude=/bench --exclude=/gpu/test web/ scripts/proxy.mjs _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

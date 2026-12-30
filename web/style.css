@@ -80,7 +80,7 @@ main {
 #controls { grid-area: controls; display: flex; gap: 8px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .run { flex: 1; min-width: 0; }
-:where(#controls, .log-head, #error) button, .file span {
+:where(#controls, .log-head, #error, #proxy) button, .file span {
   padding: 6px 12px; border: 0; border-radius: 4px; background: var(--control); color: inherit;
   font: inherit; line-height: 20px; white-space: nowrap; cursor: pointer; touch-action: manipulation;
 }
@@ -116,6 +116,9 @@ h2 { flex: 1; margin: 0; font: inherit; color: var(--dim); }
 #error { flex: 0 1 auto; max-height: 50%; overflow: auto; padding-left: 10px; border-left: 2px solid var(--bad); white-space: pre-line; overflow-wrap: anywhere; }
 #error strong { color: var(--bad); font-weight: 600; }
 #error button { margin-top: 6px; }
+#proxy { flex-wrap: wrap; }
+#proxy span { flex: 1 0 100%; color: var(--dim); }
+#proxy code { flex: 1; min-width: 0; font: 12px/1.4 ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
 @media (max-width: 1240px) {
   #controls { flex-direction: column; }

@@ -30,6 +30,10 @@ export const STAGE = { NONE: 0, READING: 1, INDEXING: 2, PREPARING: 3, RUNNING: 
 export const STATE = { NONE: 0, READY: 1, STOPPED: 2, FAILED: 3 };
 /** Index of each worker's state word, and the order in which workers start. */
 export const ROLES = ["device", "cpu0", "cpu1", "gpu", "jit", "net"];
+/** Whether this page's own server has the proxy. Otherwise it runs by itself on the visitor's computer. */
+export const OWN_PROXY = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+/** The port is the one in scripts/proxy.mjs. */
+export const PROXY_URL = OWN_PROXY ? `ws://${location.host}/net` : "ws://127.0.0.1:8042/net";
 
 export function setState(thread, state) {
   Atomics.store(thread.words, thread.control / 4 + CONTROL.STATES + ROLES.indexOf(thread.role), state);
